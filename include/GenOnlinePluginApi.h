@@ -68,6 +68,7 @@ extern "C" {
 #define GENONLINE_PLUGIN_LINKED_ACCOUNT_API_VERSION ((uint32_t)1)
 #define GENONLINE_PLUGIN_ANTICHEAT_API_VERSION ((uint32_t)1)
 #define GENONLINE_PLUGIN_TRANSPORT_API_VERSION ((uint32_t)1)
+#define GENONLINE_PLUGIN_LOCAL_API_VERSION ((uint32_t)1)
 
 /* Name of the one function a plugin DLL exports. */
 #define GENONLINE_PLUGIN_GET_API_EXPORT_NAME "GenOnlinePlugin_GetApi"
@@ -91,6 +92,22 @@ extern "C" {
 #define GENONLINE_PLUGIN_CAP_LINKED_ACCOUNT ((uint32_t)0x00000001)
 #define GENONLINE_PLUGIN_CAP_ANTICHEAT ((uint32_t)0x00000002)
 #define GENONLINE_PLUGIN_CAP_TRANSPORT ((uint32_t)0x00000004)
+#define GENONLINE_PLUGIN_CAP_LOCAL_API ((uint32_t)0x00000008)
+
+/* Reader id that makes EnqueueFrame address every reader whose stream has started. */
+#define GENONLINE_PLUGIN_LOCAL_API_ALL_READERS ((uint32_t)0)
+
+/* Events of GenOnlinePluginLocalApi.TakeReaderEvent. */
+#define GENONLINE_PLUGIN_LOCAL_API_READER_HELLO_NEEDED ((int32_t)0)
+#define GENONLINE_PLUGIN_LOCAL_API_READER_GONE ((int32_t)1)
+
+/* Frame classes of GenOnlinePluginLocalApi.EnqueueFrame. */
+#define GENONLINE_PLUGIN_LOCAL_API_FRAME_HELLO ((int32_t)0)
+#define GENONLINE_PLUGIN_LOCAL_API_FRAME_LIFECYCLE ((int32_t)1)
+#define GENONLINE_PLUGIN_LOCAL_API_FRAME_PERIODIC ((int32_t)2)
+
+/* Flags of an inbound local API frame. */
+#define GENONLINE_PLUGIN_LOCAL_API_INBOUND_RATE_LIMITED ((uint32_t)0x00000001)
 
 /* Log levels of GenOnlinePluginHostApi.Log. */
 #define GENONLINE_PLUGIN_LOG_DEBUG ((int32_t)0)
@@ -320,6 +337,33 @@ typedef struct GenOnlinePluginTransportApi
 } GenOnlinePluginTransportApi;
 
 /*
+ * Local API transport that carries frame bodies between the game and local reader programs.
+ * The plugin gives each reader a nonzero id that it never reuses.
+ */
+typedef struct GenOnlinePluginLocalApi
+{
+	uint32_t structSize;
+	uint32_t version;
+
+	/* Starts accepting up to maxReaders readers and returns GENONLINE_PLUGIN_TRUE when readers can connect. */
+	int32_t (GENONLINE_PLUGIN_CALL *StartListener)(uint32_t maxReaders);
+
+	/* Returns GENONLINE_PLUGIN_TRUE while a reader is connected. This function may be called from any thread. */
+	int32_t (GENONLINE_PLUGIN_CALL *IsConnected)(void);
+
+	/* Queues a frame body for one reader or for every reader when readerId is GENONLINE_PLUGIN_LOCAL_API_ALL_READERS. This function may be called from any thread. */
+	int32_t (GENONLINE_PLUGIN_CALL *EnqueueFrame)(uint8_t frameType, int32_t frameClass, const void* body, uint32_t bodyLength, uint64_t timestampMicros, uint32_t readerId);
+
+	/* Takes the oldest reader event, one of GENONLINE_PLUGIN_LOCAL_API_READER_, and returns GENONLINE_PLUGIN_TRUE. */
+	int32_t (GENONLINE_PLUGIN_CALL *TakeReaderEvent)(uint32_t* outReaderId, int32_t* outEvent);
+
+	/* Takes the oldest inbound frame of a reader and returns GENONLINE_PLUGIN_TRUE, and the host passes the body to FreeInbound exactly once. */
+	int32_t (GENONLINE_PLUGIN_CALL *TakeInbound)(uint32_t* outReaderId, uint8_t* outFrameType, uint32_t* outFlags, const uint8_t** outBody, uint32_t* outBodyLength);
+
+	void (GENONLINE_PLUGIN_CALL *FreeInbound)(const uint8_t* body);
+} GenOnlinePluginLocalApi;
+
+/*
  * Plugin to game. The host zeroes this table, sets structSize to its own size
  * and passes it to GenOnlinePlugin_GetApi. The plugin fills the fields that lie
  * inside that size and sets structSize to the number of bytes it filled. Every
@@ -360,6 +404,7 @@ typedef struct GenOnlinePluginApi
 	const GenOnlinePluginLinkedAccountApi* linkedAccount;
 	const GenOnlinePluginAnticheatApi* anticheat;
 	const GenOnlinePluginTransportApi* transport;
+	const GenOnlinePluginLocalApi* localApi;
 } GenOnlinePluginApi;
 
 /*
