@@ -220,6 +220,14 @@ typedef struct GenOnlinePluginLinkedAccountApi
 	/* Refreshes the platform sign in with a fresh sign in token. The plugin calls onStatus exactly once. */
 	void (GENONLINE_PLUGIN_CALL *Refresh)(const char* signInToken, GenOnlinePluginLinkedAccountStatusFn onStatus, void* userData);
 
+	/*
+	 * Signs the platform user out when the Generals Online user signs out. The
+	 * platform and the anticheat keep running for the next sign in, which may
+	 * belong to another user. A sign in or refresh in progress reports failure
+	 * once, and IsSignedIn returns GENONLINE_PLUGIN_FALSE when SignOut returns.
+	 */
+	void (GENONLINE_PLUGIN_CALL *SignOut)(void);
+
 	/* Returns GENONLINE_PLUGIN_TRUE while the platform sign in is valid. */
 	int32_t (GENONLINE_PLUGIN_CALL *IsSignedIn)(void);
 
