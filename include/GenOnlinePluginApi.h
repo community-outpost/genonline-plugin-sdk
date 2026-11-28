@@ -98,12 +98,7 @@ extern "C" {
 #define GENONLINE_PLUGIN_LOG_WARNING ((int32_t)2)
 #define GENONLINE_PLUGIN_LOG_ERROR ((int32_t)3)
 
-/*
- * Peer connection states reported through GenOnlinePluginHostApi.ConnectionStateChanged.
- * CONNECTED_DIRECT is a peer to peer link and CONNECTED_RELAYED runs through a relay server.
- * A host older than CONNECTED_RELAYED ignores that state.
- * A plugin that reports CONNECTED_RELAYED needs a host that knows it.
- */
+/* Peer connection states reported through GenOnlinePluginHostApi.ConnectionStateChanged, which a host older than CONNECTED_RELAYED ignores for that state. */
 #define GENONLINE_PLUGIN_CONNECTION_NOT_CONNECTED ((int32_t)0)
 #define GENONLINE_PLUGIN_CONNECTION_CONNECTING_DIRECT ((int32_t)1)
 #define GENONLINE_PLUGIN_CONNECTION_FINDING_ROUTE ((int32_t)2)
